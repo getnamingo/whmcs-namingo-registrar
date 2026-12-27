@@ -24,7 +24,7 @@ function namingo_registrar_config(): array
         'name'        => 'Namingo Registrar for WHMCS',
         'description' => 'WHMCS module for Namingo Registrar implementing ICANN registrar technical requirements',
         'author'      => 'Namingo',
-        'version'     => '1.2.8',
+        'version'     => '1.2.9',
         'fields' => [
             'whoisServer' => [
                 'FriendlyName' => 'WHOIS Server',
@@ -196,6 +196,7 @@ function namingo_registrar_activate(): array
         namingo_registrar_install_v120_tables();
         namingo_registrar_upgrade_contact_validation_schema();
         namingo_registrar_install_v123_tables();
+        namingo_registrar_install_v129_tables();
 
         return [
             'status' => 'success',
@@ -343,6 +344,24 @@ function namingo_registrar_install_v123_tables(): void
     Capsule::unprepared($sql);
 }
 
+function namingo_registrar_install_v129_tables(): void
+{
+    $sql = "
+    CREATE TABLE IF NOT EXISTS `namingo_reseller_rdds` (
+        `domain` VARCHAR(253) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        `iana_id` INT UNSIGNED NOT NULL,
+        `reseller_id` BIGINT UNSIGNED DEFAULT NULL,
+        `mapping_id` BIGINT UNSIGNED DEFAULT NULL,
+        `registrar_expires_at` CHAR(20) DEFAULT NULL,
+        `public_rdds` JSON NOT NULL,
+        `synced_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`domain`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    ";
+
+    Capsule::unprepared($sql);
+}
+
 function namingo_registrar_upgrade($vars): void
 {
     $currentlyInstalledVersion = $vars['version'] ?? '1.2.1';
@@ -357,6 +376,10 @@ function namingo_registrar_upgrade($vars): void
 
     if (version_compare($currentlyInstalledVersion, '1.2.3', '<')) {
         namingo_registrar_install_v123_tables();
+    }
+
+    if (version_compare($currentlyInstalledVersion, '1.2.9', '<')) {
+        namingo_registrar_install_v129_tables();
     }
 }
 

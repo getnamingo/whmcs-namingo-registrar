@@ -11,7 +11,7 @@ WHMCS modules for Namingo Registrar, implementing the technical requirements for
 ## Installation
 
 ```bash
-git clone --depth 1 --branch v1.2.8 https://github.com/getnamingo/whmcs-namingo-registrar
+git clone --depth 1 --branch v1.2.9 https://github.com/getnamingo/whmcs-namingo-registrar
 mv whmcs-namingo-registrar/namingo_registrar /var/www/whmcs/modules/addons
 chown -R www-data:www-data /var/www/whmcs/modules/addons/namingo_registrar
 chmod -R 755 /var/www/whmcs/modules/addons/namingo_registrar
@@ -47,7 +47,7 @@ Upgrade the module:
 cd /tmp
 rm -rf /tmp/whmcs-namingo-registrar
 cp -a /var/www/whmcs/modules/addons/namingo_registrar /var/www/whmcs/modules/addons/namingo_registrar.backup-1.2.3
-git clone --depth 1 --branch v1.2.8 https://github.com/getnamingo/whmcs-namingo-registrar
+git clone --depth 1 --branch v1.2.9 https://github.com/getnamingo/whmcs-namingo-registrar
 rm -rf /var/www/whmcs/modules/addons/namingo_registrar
 mv whmcs-namingo-registrar/namingo_registrar /var/www/whmcs/modules/addons/namingo_registrar
 chown -R www-data:www-data /var/www/whmcs/modules/addons/namingo_registrar
@@ -55,7 +55,7 @@ chmod -R 755 /var/www/whmcs/modules/addons/namingo_registrar
 rm -rf /tmp/whmcs-namingo-registrar
 ```
 
-Finally, log in to the WHMCS admin area. WHMCS will detect the new module version and run the `v1.2.8` upgrade routine automatically.
+Finally, log in to the WHMCS admin area. WHMCS will detect the new module version and run the `v1.2.9` upgrade routine automatically.
 
 ### Notes for upgrading from v1.1.0
 
