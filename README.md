@@ -112,6 +112,28 @@ RewriteRule ^claims$ ./index.php?m=namingo_registrar&page=tmch [L,QSA]
 </IfModule>
 ```
 
+## Optional reseller contact routing
+
+Keep the WHOIS and RDAP `contact_uri` set to the WHMCS base URL.
+With [reseller RDDS sync](https://github.com/getnamingo/registrar/blob/main/docs/configuration.md) enabled, add the public [Reseller contact form](https://github.com/getnamingo/reseller/blob/main/docs/panel.md#public-registrant-contact-relay) URL inside `rdds.reseller` in Registrar's `automation/config.php`:
+
+```php
+'contact_url' => 'https://panel.example.com/contact',
+```
+
+Use the Reseller panel in registrar mode with SMTP configured. Direct domains
+stay in WHMCS. For a matching IANA ID and a snapshot no older than one
+hour, WHMCS redirects visitors to the panel with only the domain name.
+The panel resolves the registrant and sends the message.
+
+The WHMCS addon reads `/opt/registrar/automation/config.php` by default.
+For a separate billing host or restricted permissions, set `NAMINGO_REGISTRAR_CONFIG`
+in PHP-FPM to a local PHP file outside the web root that sets only
+`$config['escrow']['backend']`, `$config['escrow']['ianaID']`,
+`$config['rdds']['reseller']['enabled']` and `$config['rdds']['reseller']['contact_url']`.
+Keep these settings in sync with Registrar. No API token is needed.
+Omitting the URL or disabling the integration leaves the local form in place for direct domains.
+
 ## Support
 
 Your feedback and inquiries are invaluable to Namingo's evolutionary journey. If you need support, have questions, or want to contribute your thoughts:
