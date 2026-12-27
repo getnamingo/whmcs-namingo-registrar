@@ -716,19 +716,35 @@ function namingo_registrar_clientarea(array $vars): array
     if ($page === 'contact') {
         $modulelink = $vars['modulelink'];
         $systemUrl = $vars['systemurl'];
-        $domain = $_GET['domain'] ?? null;
+        $domain = is_string($_GET['domain'] ?? null) ? trim($_GET['domain']) : '';
+        if (str_ends_with($domain, '.')) {
+            $domain = substr($domain, 0, -1);
+        }
 
         $success = null;
         $error = null;
 
-        if ($domain) {
-            $domainExists = Capsule::table('tbldomains')->where('domain', $domain)->first();
-            
-            if (!$domainExists) {
+        if ($domain === '') {
+            $error = "Error: You must specify a domain.";
+        } elseif (strlen($domain) > 1024) {
+            $domain = '';
+            $error = "Error: Invalid domain format.";
+        } else {
+            // Prefer a local registration, including an IDN stored in Unicode.
+            $local = Capsule::table('tbldomains')->where('domain', $domain)->exists();
+            if (!$local && preg_match('/[^\x00-\x7f]/', $domain)) {
+                $domain = idn_to_ascii($domain, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46) ?: '';
+                $local = $domain !== '' && Capsule::table('tbldomains')->where('domain', $domain)->exists();
+            }
+            if (!$local) {
+                // Only redirect an initial visit. Never forward a submitted message.
+                if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($url = namingo_registrar_reseller_contact_url(strtolower($domain))) !== null) {
+                    header('Location: ' . $url, true, 302);
+                    exit;
+                }
+                $domain = '';
                 $error = "Error: The specified domain does not exist.";
             }
-        } else {
-            $error = "Error: You must specify a domain.";
         }
 
         if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -864,6 +880,45 @@ function whois_check_handler($params)
     }
 
     return $output;
+}
+
+function namingo_registrar_reseller_contact_url(string $domain): ?string
+{
+    if (!str_contains($domain, '.') || str_ends_with($domain, '.')
+        || !filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || filter_var($domain, FILTER_VALIDATE_IP)) {
+        return null;
+    }
+
+    $path = getenv('NAMINGO_REGISTRAR_CONFIG') ?: '/opt/registrar/automation/config.php';
+    if (!is_readable($path)) {
+        return null;
+    }
+
+    $config = [];
+    try {
+        require $path;
+    } catch (Throwable) {
+        return null;
+    }
+
+    $reseller = $config['rdds']['reseller'] ?? [];
+    $iana = filter_var($config['escrow']['ianaID'] ?? null, FILTER_VALIDATE_INT);
+    $url = $reseller['contact_url'] ?? '';
+    if (($reseller['enabled'] ?? false) !== true || $iana < 1
+        || strtolower($config['escrow']['backend'] ?? '') !== 'whmcs'
+        || !is_string($url) || !filter_var($url, FILTER_VALIDATE_URL)
+        || parse_url($url, PHP_URL_SCHEME) !== 'https' || strpbrk($url, '?#@') !== false
+        || !Capsule::schema()->hasTable('namingo_reseller_rdds')) {
+        return null;
+    }
+
+    $imported = Capsule::table('namingo_reseller_rdds')
+        ->where('domain', $domain)
+        ->where('iana_id', $iana)
+        ->whereRaw('synced_at >= CURRENT_TIMESTAMP - INTERVAL 1 HOUR')
+        ->exists();
+
+    return $imported ? $url . '?domain=' . rawurlencode($domain) : null;
 }
 
 function contact_handleSubmission(string $domain): bool|string
